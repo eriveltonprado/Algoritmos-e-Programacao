@@ -186,5 +186,30 @@ class SigaTests(unittest.TestCase):
         self.assertEqual(statistics["recovery_rate"], 100.0)
 
 
+    def test_rf11_ranking_order_ties_and_preservation(self):
+        students = [student("1", [7]*3, name="Zeca"), student("2", [7]*3, name="ana"),
+                    student("3", [10]*3, name="Bia"), student("4"),
+                    student("5", [0]*3, name="Caio"), student("6", [7]*3, name="ana")]
+        original = copy.deepcopy(students)
+        ranking = APP["gerar_ranking"](students)
+        self.assertEqual([entry["registration"] for entry in ranking], ["3", "2", "6", "1", "5"])
+        _, output = self.call("consultar_ranking", students)
+        self.assertIn("1º | Matrícula: 3 | Nome: Bia | Média: 10.00 | Situação: Aprovado", output)
+        self.assertIn("5º | Matrícula: 5", output)
+        ranking[0]["name"] = "Alteração temporária"
+        self.assertEqual(students, original)
+        students[0]["grades"] = [10]*3
+        self.assertEqual(APP["gerar_ranking"](students)[1]["registration"], "1")
+
+    def test_rf11_empty_and_precise_order(self):
+        for students in [[], [student()]]:
+            self.assertEqual(APP["gerar_ranking"](students), [])
+            self.assertIn("Não há estudantes", self.call("consultar_ranking", students)[1])
+        ranking = APP["gerar_ranking"]([student("1", [6.999, 7, 7], name="Ana"),
+                                        student("2", [7]*3, name="Zeca")])
+        self.assertEqual([entry["registration"] for entry in ranking], ["2", "1"])
+        self.assertEqual(ranking[1]["status"], "Recuperação")
+
+
 if __name__ == "__main__":
     unittest.main()

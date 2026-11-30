@@ -481,6 +481,56 @@ def analisar_estatisticas(students):
     print(f"Desvio entre extremos: {statistics['spread']:.2f}")
 
 
+def gerar_ranking(students):
+    """Gera uma lista independente ordenada por média decrescente e nome.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: lista de dicionários com matrícula, nome, média e situação.
+    Empates usam o nome sem distinguir maiúsculas de minúsculas.
+    """
+    ranking = []
+    for student in students:
+        average = calcular_media(student["grades"])
+        if average is not None:
+            ranking.append({
+                "registration": student["registration"],
+                "name": student["name"],
+                "average": average,
+                "status": classificar_situacao(average),
+            })
+
+    # Trocas de vizinhos ordenam apenas a lista temporária, mantendo os cadastros.
+    for end in range(len(ranking) - 1, 0, -1):
+        for index in range(end):
+            current = ranking[index]
+            next_student = ranking[index + 1]
+            if (current["average"] < next_student["average"] or
+                    (current["average"] == next_student["average"] and
+                     current["name"].casefold() > next_student["name"].casefold())):
+                ranking[index], ranking[index + 1] = next_student, current
+    return ranking
+
+
+def consultar_ranking(students):
+    """Apresenta posição, matrícula, nome, média e situação no ranking atual.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Informa quando não há estudantes avaliados.
+    """
+    ranking = gerar_ranking(students)
+    if not ranking:
+        print("Não há estudantes com avaliações completas para gerar o ranking.")
+        return
+    print("\nRANKING ACADÊMICO")
+    for index in range(len(ranking)):
+        entry = ranking[index]
+        print(f"{index + 1}º | Matrícula: {entry['registration']} | "
+              f"Nome: {entry['name']} | Média: {entry['average']:.2f} | "
+              f"Situação: {entry['status']}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
