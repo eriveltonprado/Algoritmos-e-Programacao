@@ -410,6 +410,77 @@ def visualizar_matriz_notas(students):
               f"maior {highest:.2f} | menor {lowest:.2f}")
 
 
+def calcular_estatisticas(students):
+    """Calcula indicadores apenas dos estudantes com avaliações completas.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: dicionário de indicadores sem arredondamento, ou None sem avaliados.
+    """
+    count = 0
+    total = 0.0
+    highest = None
+    lowest = None
+    approved = 0
+    recovery = 0
+    failed = 0
+    for student in students:
+        average = calcular_media(student["grades"])
+        if average is not None:
+            count += 1
+            total += average
+            if highest is None or average > highest:
+                highest = average
+            if lowest is None or average < lowest:
+                lowest = average
+            status = classificar_situacao(average)
+            if status == "Aprovado":
+                approved += 1
+            elif status == "Recuperação":
+                recovery += 1
+            else:
+                failed += 1
+
+    if count == 0:
+        return None
+    return {
+        "count": count,
+        "average": total / count,
+        "highest": highest,
+        "lowest": lowest,
+        "approved": approved,
+        "recovery": recovery,
+        "failed": failed,
+        "approval_rate": approved / count * 100,
+        "recovery_rate": recovery / count * 100,
+        "failure_rate": failed / count * 100,
+        "spread": highest - lowest,
+    }
+
+
+def analisar_estatisticas(students):
+    """Apresenta os indicadores acadêmicos da instituição com duas casas decimais.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Informa quando não há avaliações completas.
+    """
+    statistics = calcular_estatisticas(students)
+    if statistics is None:
+        print("Não é possível gerar indicadores: não há avaliações completas.")
+        return
+
+    print("\nANÁLISE ESTATÍSTICA")
+    print(f"Estudantes avaliados: {statistics['count']}")
+    print(f"Média geral: {statistics['average']:.2f}")
+    print(f"Maior média: {statistics['highest']:.2f}")
+    print(f"Menor média: {statistics['lowest']:.2f}")
+    print(f"Taxa de aprovação: {statistics['approval_rate']:.2f}%")
+    print(f"Taxa de recuperação: {statistics['recovery_rate']:.2f}%")
+    print(f"Taxa de reprovação: {statistics['failure_rate']:.2f}%")
+    print(f"Desvio entre extremos: {statistics['spread']:.2f}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 

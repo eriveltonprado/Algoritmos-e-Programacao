@@ -157,5 +157,34 @@ class SigaTests(unittest.TestCase):
             self.assertIn("Não há estudantes", self.call("visualizar_matriz_notas", data)[1])
 
 
+    def test_rf10_statistics_values_and_preservation(self):
+        students = [student("1", [0]*3), student("2", [5]*3), student("3", [7]*3),
+                    student("4", [10]*3, "B"), student("5")]
+        original = copy.deepcopy(students)
+        statistics = APP["calcular_estatisticas"](students)
+        self.assertEqual(statistics, {"count": 4, "average": 5.5, "highest": 10.0,
+            "lowest": 0.0, "approved": 2, "recovery": 1, "failed": 1,
+            "approval_rate": 50.0, "recovery_rate": 25.0, "failure_rate": 25.0,
+            "spread": 10.0})
+        _, output = self.call("analisar_estatisticas", students)
+        for expected in ["Média geral: 5.50", "Maior média: 10.00", "Menor média: 0.00",
+                         "aprovação: 50.00%", "recuperação: 25.00%", "reprovação: 25.00%",
+                         "Desvio entre extremos: 10.00"]:
+            self.assertIn(expected, output)
+        self.assertEqual(students, original)
+
+    def test_rf10_empty_single_and_no_rounding(self):
+        for students in [[], [student()], [student(grades=[None, 10, 10])]]:
+            self.assertIsNone(APP["calcular_estatisticas"](students))
+            self.assertIn("não há avaliações completas", self.call("analisar_estatisticas", students)[1])
+        statistics = APP["calcular_estatisticas"]([student(grades=[0]*3)])
+        self.assertEqual(statistics["average"], 0.0)
+        self.assertEqual(statistics["spread"], 0.0)
+        self.assertEqual(statistics["failure_rate"], 100.0)
+        statistics = APP["calcular_estatisticas"]([student(grades=[6.999, 7, 7])])
+        self.assertLess(statistics["average"], 7)
+        self.assertEqual(statistics["recovery_rate"], 100.0)
+
+
 if __name__ == "__main__":
     unittest.main()
