@@ -99,6 +99,54 @@ def listar_estudantes(students):
         print(f"Turma: {student['class_name']}")
 
 
+def registrar_notas(students):
+    """Registra ou atualiza três notas após confirmação do usuário.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. As notas do estudante são alteradas somente ao confirmar.
+    """
+    print("\nREGISTRO DE NOTAS")
+    registration = input("Matrícula: ").strip()
+    student = buscar_estudante(students, registration)
+
+    if student is None:
+        print("Estudante não encontrado.")
+        return
+
+    print(f"Estudante: {student['name']}")
+    new_grades = []
+
+    for index in range(3):
+        while True:
+            try:
+                grade = float(input(f"Nota {index + 1}: ").strip().replace(",", "."))
+            except ValueError:
+                print("Nota inválida. Digite um número entre 0 e 10.")
+                continue
+
+            if 0 <= grade <= 10:
+                new_grades.append(grade)
+                break
+            print("A nota deve estar entre 0 e 10, inclusive.")
+
+    print("\nNotas digitadas:")
+    for index in range(3):
+        print(f"Nota {index + 1}: {new_grades[index]}")
+
+    while True:
+        confirmation = input("Confirmar o registro das notas? (S/N): ").strip().upper()
+        if confirmation == "S":
+            student["grades"] = new_grades
+            print("Notas registradas com sucesso.")
+            return
+        elif confirmation == "N":
+            print("Registro cancelado. As notas anteriores foram preservadas.")
+            return
+        else:
+            print("Opção inválida. Digite S para confirmar ou N para cancelar.")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
@@ -116,7 +164,9 @@ def main():
                 cadastrar_estudante(students)
             case "2":
                 listar_estudantes(students)
-            case "3" | "4" | "5":
+            case "3":
+                registrar_notas(students)
+            case "4" | "5":
                 print("Funcionalidade em desenvolvimento.")
             case "0":
                 print("Aplicação encerrada.")
