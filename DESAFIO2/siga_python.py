@@ -12,6 +12,12 @@ def exibir_menu():
     print("5 - Consultar resumo da turma")
     print("6 - Alterar cadastro")
     print("7 - Excluir estudante")
+    print("8 - Visualizar matriz de notas")
+    print("9 - Consultar análise estatística")
+    print("10 - Consultar ranking acadêmico")
+    print("11 - Realizar busca recursiva")
+    print("12 - Consultar média por recursividade")
+    print("13 - Gerar relatório consolidado")
     print("0 - Encerrar aplicação")
 
 
@@ -710,11 +716,23 @@ def main():
                 alterar_cadastro(students)
             case "7":
                 excluir_estudante(students)
+            case "8":
+                visualizar_matriz_notas(students)
+            case "9":
+                analisar_estatisticas(students)
+            case "10":
+                consultar_ranking(students)
+            case "11":
+                consultar_busca_recursiva(students)
+            case "12":
+                consultar_media_recursiva(students)
+            case "13":
+                gerar_relatorio_consolidado(students)
             case "0":
                 print("Aplicação encerrada.")
                 break
             case _:
-                print("Opção inválida. Selecione uma opção de 0 a 7.")
+                print("Opção inválida. Selecione uma opção de 0 a 13.")
 
 
 if __name__ == "__main__":

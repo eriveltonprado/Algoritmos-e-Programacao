@@ -321,5 +321,72 @@ class SigaTests(unittest.TestCase):
         self.assertIn("Estudante com maior média: Bia", output)
 
 
+    def test_rf15_menu_all_options_and_integrated_flow(self):
+        answers = ["14", "1", "1", "Ana", "20", "A", "1", "2", "Bia", "21", "B",
+                   "2", "3", "1", "6", "7", "8", "S", "4", "1", "5", "A",
+                   "6", "1", "Ana Nova", "22", "B", "S",
+                   "8", "9", "10", "11", "1", "12", "13",
+                   "7", "1", "S", "5", "B", "8", "9", "10", "11", "1", "12", "13", "0"]
+        _, output = self.call("main", answers=answers)
+        for option in range(14):
+            self.assertIn(f"{option} - ", output)
+        for expected in ["Selecione uma opção de 0 a 13", "Estudante cadastrado com sucesso",
+                         "LISTAGEM DE ESTUDANTES", "Notas registradas com sucesso",
+                         "RELATÓRIO DE DESEMPENHO", "RESUMO DA TURMA",
+                         "Cadastro alterado com sucesso", "MATRIZ DE NOTAS", "ANÁLISE ESTATÍSTICA",
+                         "RANKING ACADÊMICO", "BUSCA RECURSIVA", "mesmo resultado",
+                         "MÉDIA POR RECURSIVIDADE", "RELATÓRIO CONSOLIDADO",
+                         "Média geral da instituição: 7.00", "Turma com maior média: B | Média: 7.00",
+                         "Estudante excluído com sucesso", "Média geral da instituição: indisponível",
+                         "Aplicação encerrada"]:
+            self.assertIn(expected, output)
+        self.assertNotIn("Funcionalidade em desenvolvimento", output)
+
+    def test_rf15_empty_database_all_queries(self):
+        _, output = self.call("main", answers=["2", "3", "9", "4", "9", "5", "A",
+            "6", "9", "7", "9", "8", "9", "10", "11", "9", "12", "13", "0"])
+        self.assertIn("Nenhum estudante cadastrado", output)
+        self.assertIn("Quantidade de turmas: 0", output)
+        self.assertIn("Total de estudantes: 0", output)
+        self.assertIn("Aplicação encerrada", output)
+
+    def test_audit_python310_documentation_no_external_dependencies(self):
+        tree = ast.parse(SOURCE.read_text(encoding="utf-8"), feature_version=(3, 10))
+        functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+        self.assertTrue(functions)
+        for function in functions:
+            with self.subTest(function=function.name):
+                doc = ast.get_docstring(function)
+                self.assertIsNotNone(doc)
+                self.assertIn("Parâmetros:", doc)
+                self.assertIn("Retorno:", doc)
+        self.assertFalse(any(isinstance(node, (ast.Import, ast.ImportFrom, ast.Global))
+                             for node in ast.walk(tree)))
+        self.assertFalse(any(isinstance(node, (ast.Assign, ast.AnnAssign)) for node in tree.body))
+
+    def test_audit_all_new_queries_preserve_students(self):
+        students = [student("1", [10, 7, 8], "B", "Zeca"), student("2"),
+                    student("3", [5, 5, 5], "A", "Ana")]
+        original = copy.deepcopy(students)
+        for function in ["visualizar_matriz_notas", "analisar_estatisticas", "consultar_ranking",
+                         "consultar_media_recursiva", "gerar_relatorio_consolidado"]:
+            self.call(function, students)
+            self.assertEqual(students, original, function)
+        self.call("consultar_busca_recursiva", students, answers=["3"])
+        self.assertEqual(students, original)
+
+    def test_audit_new_indicators_refresh_after_grade_change_and_delete(self):
+        students = [student("1", [10]*3), student("2", [5]*3)]
+        self.call("registrar_notas", students, answers=["1", "0", "0", "0", "S"])
+        self.assertEqual(APP["gerar_matriz_notas"](students)[0], [[0]*3, [5]*3])
+        self.assertEqual(APP["gerar_ranking"](students)[0]["registration"], "2")
+        self.assertEqual(APP["calcular_estatisticas"](students)["average"], 2.5)
+        self.call("excluir_estudante", students, answers=["2", "S"])
+        self.assertEqual(APP["gerar_matriz_notas"](students), ([[0]*3], ["1"]))
+        self.assertEqual(len(APP["gerar_ranking"](students)), 1)
+        self.assertEqual(APP["calcular_estatisticas"](students)["failure_rate"], 100.0)
+        self.assertIn("Média geral: 0.00", self.call("consultar_media_recursiva", students)[1])
+
+
 if __name__ == "__main__":
     unittest.main()

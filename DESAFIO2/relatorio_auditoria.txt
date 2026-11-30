@@ -1,0 +1,105 @@
+SIGA-PYTHON — AUDITORIA DAS ETAPAS 1 E 2
+
+REFERÊNCIAS CONSULTADAS
+Desafio_2_Python_Tema_1_Etapa_1.pdf, 4 páginas.
+Desafio_2_Python_Tema_1_Etapa_2.pdf, 5 páginas.
+Origem: pasta Documents/FEAU_2UNB/Algoritmos/Desafio 2o Bimestre do usuário.
+Os PDFs foram lidos integralmente para identificar requisitos e cenários mínimos.
+
+ESCOPO E PRESERVAÇÃO
+Aplicação mantida em DESAFIO2/siga_python.py, sem bibliotecas externas.
+Dados em memória: lista de dicionários, com matrícula, nome, idade, turma e notas.
+Nenhuma média ou situação é armazenada permanentemente no cadastro.
+Comparação estrutural por AST com o commit f6ec12c confirmou que as dez funções
+anteriores de negócio permaneceram inalteradas. Apenas exibir_menu() e main()
+foram ampliadas, além da inclusão das funções de RF09 a RF14.
+Os testes ficam em tests/test_siga_python.py, separados do código da aplicação.
+
+CONFORMIDADE POR REQUISITO
+RF01: menu repetido com while, seleção match/case, opções inválidas e saída 0.
+RF02: matrícula única; campos obrigatórios; idade inteira positiva; três notas None.
+RF03: matrícula, nome, idade e turma exibidos na ordem de cadastro; lista vazia tratada.
+RF04: três notas de 0 a 10; ponto ou vírgula; validação e confirmação de atualização.
+RF05: média sem arredondamento; None indica pendência; zero válido; limites 5 e 7.
+RF06: relatório individual completo; ausência e pendência tratadas; duas casas decimais.
+RF07: resumo por turma; pendentes no total, excluídos das médias e classificações.
+RF08: alteração confirmada sem modificar matrícula/notas; exclusão com remove().
+RF09: listas aninhadas; cópias de notas completas; matrículas em lista auxiliar;
+      laços de linhas e colunas; média, maior e menor nota por avaliação.
+RF10: média geral, extremos, três taxas e diferença entre extremos; somente avaliados.
+RF11: ranking decrescente pela média original; empate por nome; cópia independente.
+RF12: busca explicitamente recursiva, índice e caso-base; sem for/while na função;
+      consulta compara o resultado com a busca convencional.
+RF13: soma explicitamente recursiva com caso-base; média obtida pela soma/quantidade;
+      consulta não chama a soma quando não existem médias.
+RF14: turmas, estudantes, completos, pendentes, situações, média institucional,
+      estudantes com maior/menor média e melhor turma; desempates alfabéticos.
+RF15: opções 0 a 13 integradas conforme a Etapa 2, preservando as opções anteriores.
+
+DECISÕES DE IMPLEMENTAÇÃO
+- Matrizes, estatísticas, ranking e relatórios são recalculados a cada consulta.
+- Todas as médias e taxas são formatadas com duas casas apenas na apresentação.
+- A Etapa 1 menciona uma casa decimal, mas seu exemplo apresenta 8.17. Foi preservada
+  a instrução explícita do usuário de usar duas casas e o padrão da Etapa 2.
+- Desempates comparam nomes usando casefold(), sem distinguir maiúsculas/minúsculas.
+  Usa-se a ordem das strings do Python, sem regras de colação regional para acentos.
+- A melhor turma exclui turmas sem estudantes avaliados. A média institucional é
+  a média dos estudantes avaliados, não a média não ponderada das médias das turmas.
+- A recursão usa índices, evitando cópias sucessivas da lista. Para cadastros muito
+  grandes, as consultas tratam RecursionError e informam o limite do Python.
+  As funções convencionais continuam disponíveis; o limite não é alterado.
+- A ferramenta temporária pypdf foi usada exclusivamente para leitura dos documentos.
+  Ela não é importada pelo SIGA-Python nem necessária para executar seus testes.
+
+TESTES EXECUTADOS
+Interpretador: CPython 3.15.2.
+Compatibilidade sintática com Python 3.10 verificada com ast.parse(feature_version=(3, 10)).
+Não foi executada uma segunda suíte em um interpretador Python 3.10.
+
+Após RF09: 11 testes aprovados, incluindo regressões de RF01 a RF08.
+Após RF10: 13 testes aprovados.
+Após RF11: 15 testes aprovados.
+Após RF12: 17 testes aprovados.
+Após RF13: 20 testes aprovados.
+Após RF14: 23 testes aprovados.
+Após RF15 e auditoria: 28 testes aprovados.
+Cada execução incluiu todos os testes anteriores; nenhum teste foi ignorado.
+git diff --check executado em cada incremento, sem erros de espaços em branco.
+
+Cobertura adicional na suíte final:
+- Campos vazios, matrícula duplicada, idade inválida, nota superior a 10 e negativa.
+- Notas zero, NaN/infinito rejeitados e conversão de vírgula decimal.
+- Matrículas inexistentes, notas ausentes e parcialmente preenchidas.
+- Limites exatos 5 e 7 e médias imediatamente próximas desses limites.
+- Cancelamentos, confirmações inválidas e preservação de dados e ordem de cadastro.
+- Indicadores atualizados após alteração de notas, mudança de turma e exclusão.
+- Matriz sem compartilhamento das listas de notas e correspondência das matrículas.
+- Estatísticas, percentuais, ranking com empate e ordenação sem arredondamento.
+- Recursão explícita verificada estruturalmente, casos-base e resultados equivalentes.
+- Relatório consolidado vazio, com pendências, com zero, empates e múltiplas turmas.
+- Fluxo integrado das opções 0 a 13, incluindo base vazia e opção inválida.
+- Documentação de todas as funções, ausência de dependências externas e de globais.
+
+Também foi executado o arquivo real em um subprocesso, com entrada pelo terminal,
+percorrendo opções 8 a 13 e encerramento por 0: sem erro, com sete exibições do menu.
+
+COMO REPETIR OS TESTES
+Na raiz do repositório, com Python 3.10 ou superior:
+python -B -m unittest discover -s tests -v
+git diff --check
+
+COMMITS INCREMENTAIS
+1334c40 — RF09: matriz de notas e indicadores por avaliação.
+3d1cb35 — RF10: análise estatística acadêmica.
+c7fe7d3 — RF11: ranking com desempate alfabético.
+4677268 — RF12: busca recursiva e comparação de resultados.
+dd05b10 — RF13: soma e média por recursividade.
+29da523 — RF14: relatório consolidado institucional.
+RF15: commit que inclui esta auditoria, integração do menu e testes finais.
+Os commits foram criados após os testes, sem configurar datas artificiais.
+O resultado da sincronização com GitHub será informado no relatório da conversa.
+
+PENDÊNCIA DE ENTREGA ACADÊMICA
+DESAFIO2/video_explicativo.txt está vazio. O professor exige vídeo explicativo e
+seu link nesse arquivo. A gravação e o link dependem do estudante e não foram
+inventados nem substituídos por material gerado automaticamente.
