@@ -211,5 +211,32 @@ class SigaTests(unittest.TestCase):
         self.assertEqual(ranking[1]["status"], "Recuperação")
 
 
+    def test_rf12_recursive_search_positions_and_base_cases(self):
+        students = [student(str(index)) for index in range(30)]
+        original = copy.deepcopy(students)
+        for registration in ["0", "15", "29", "999"]:
+            with self.subTest(registration=registration):
+                self.assertIs(APP["buscar_estudante_recursivo"](students, registration, 0),
+                              APP["buscar_estudante"](students, registration))
+        for index in [-1, 30, 31]:
+            self.assertIsNone(APP["buscar_estudante_recursivo"](students, "0", index))
+        self.assertIsNone(APP["buscar_estudante_recursivo"]([], "0", 0))
+        self.assertIsNone(APP["buscar_estudante_recursivo"](students, "0", 1))
+        self.assertIs(APP["buscar_estudante_recursivo"](students, "15", 15), students[15])
+        self.assertEqual(students, original)
+
+    def test_rf12_query_and_explicit_recursion(self):
+        for registration in ["1", "999"]:
+            _, output = self.call("consultar_busca_recursiva", [student()], answers=[registration])
+            self.assertIn("mesmo resultado", output)
+            self.assertIn("Nome: Ana" if registration == "1" else "não encontrado", output)
+        tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                        and node.name == "buscar_estudante_recursivo")
+        self.assertFalse(any(isinstance(node, (ast.For, ast.While)) for node in ast.walk(function)))
+        self.assertTrue(any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                            and node.func.id == function.name for node in ast.walk(function)))
+
+
 if __name__ == "__main__":
     unittest.main()

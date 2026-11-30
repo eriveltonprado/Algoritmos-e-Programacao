@@ -531,6 +531,48 @@ def consultar_ranking(students):
               f"Situação: {entry['status']}")
 
 
+def buscar_estudante_recursivo(students, registration, index=0):
+    """Busca uma matrícula recursivamente a partir de um índice.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+        registration: matrícula procurada.
+        index: posição inicial da busca, começando em zero.
+    Retorno: estudante encontrado ou None quando o índice está fora da lista.
+    """
+    if index < 0 or index >= len(students):
+        return None
+    if students[index]["registration"] == registration:
+        return students[index]
+    return buscar_estudante_recursivo(students, registration, index + 1)
+
+
+def consultar_busca_recursiva(students):
+    """Consulta uma matrícula e compara as buscas recursiva e convencional.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Exibe o cadastro e informa se os resultados coincidem.
+    """
+    print("\nBUSCA RECURSIVA")
+    registration = input("Matrícula: ").strip()
+    conventional_student = buscar_estudante(students, registration)
+    try:
+        recursive_student = buscar_estudante_recursivo(students, registration, 0)
+    except RecursionError:
+        print("Não foi possível concluir a busca: limite de recursão do Python atingido.")
+        return
+
+    if recursive_student is None:
+        print("Estudante não encontrado.")
+    else:
+        listar_estudantes([recursive_student])
+    if recursive_student is conventional_student:
+        print("As buscas recursiva e convencional retornaram o mesmo resultado.")
+    else:
+        print("As buscas retornaram resultados diferentes.")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
