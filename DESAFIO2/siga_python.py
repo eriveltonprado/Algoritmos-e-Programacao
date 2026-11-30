@@ -147,6 +147,37 @@ def registrar_notas(students):
             print("Opção inválida. Digite S para confirmar ou N para cancelar.")
 
 
+def calcular_media(grades):
+    """Calcula a média aritmética das três notas, sem arredondamento.
+
+    Parâmetros:
+        grades: lista com três notas; None indica uma nota não registrada.
+    Retorno: média como float ou None caso alguma nota esteja pendente.
+    """
+    for grade in grades:
+        if grade is None:
+            return None
+
+    return sum(grades) / 3
+
+
+def classificar_situacao(average):
+    """Classifica a situação acadêmica usando a média sem arredondá-la.
+
+    Parâmetros:
+        average: média calculada ou None quando há notas pendentes.
+    Retorno: "Aprovado", "Recuperação", "Reprovado" ou "Notas pendentes".
+    """
+    if average is None:
+        return "Notas pendentes"
+    elif average >= 7:
+        return "Aprovado"
+    elif average >= 5:
+        return "Recuperação"
+    else:
+        return "Reprovado"
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
