@@ -178,6 +178,40 @@ def classificar_situacao(average):
         return "Reprovado"
 
 
+def consultar_desempenho(students):
+    """Consulta o desempenho de um estudante sem modificar seus dados.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Exibe o relatório ou informa ausência ou notas pendentes.
+    """
+    print("\nCONSULTA DE DESEMPENHO INDIVIDUAL")
+    registration = input("Matrícula: ").strip()
+    student = buscar_estudante(students, registration)
+
+    if student is None:
+        print("Estudante não encontrado.")
+        return
+
+    average = calcular_media(student["grades"])
+    status = classificar_situacao(average)
+
+    if average is None:
+        print(f"Estudante: {student['name']}")
+        print(f"Situação acadêmica: {status}")
+        print("Ainda não é possível calcular o desempenho acadêmico: há notas pendentes.")
+        return
+
+    print("\nRELATÓRIO DE DESEMPENHO")
+    print(f"Matrícula: {student['registration']}")
+    print(f"Nome: {student['name']}")
+    print(f"Turma: {student['class_name']}")
+    for index in range(3):
+        print(f"Nota {index + 1}: {student['grades'][index]}")
+    print(f"Média: {average:.2f}")
+    print(f"Situação acadêmica: {status}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
@@ -197,7 +231,9 @@ def main():
                 listar_estudantes(students)
             case "3":
                 registrar_notas(students)
-            case "4" | "5":
+            case "4":
+                consultar_desempenho(students)
+            case "5":
                 print("Funcionalidade em desenvolvimento.")
             case "0":
                 print("Aplicação encerrada.")
