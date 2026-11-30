@@ -212,6 +212,62 @@ def consultar_desempenho(students):
     print(f"Situação acadêmica: {status}")
 
 
+def resumo_turma(students):
+    """Exibe os indicadores de uma turma sem modificar os dados cadastrados.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Exibe o resumo ou informa que a turma não possui estudantes.
+    Apenas estudantes com três notas registradas entram na média e nas situações.
+    """
+    print("\nCONSULTA DE RESUMO DA TURMA")
+    while True:
+        class_name = input("Turma: ").strip()
+        if class_name:
+            break
+        print("A turma não pode ficar vazia.")
+
+    total_students = 0
+    complete_students = 0
+    approved_students = 0
+    recovery_students = 0
+    failed_students = 0
+    total_averages = 0.0
+
+    for student in students:
+        if student["class_name"] == class_name:
+            total_students += 1
+            average = calcular_media(student["grades"])
+            if average is not None:
+                complete_students += 1
+                total_averages += average
+                status = classificar_situacao(average)
+                if status == "Aprovado":
+                    approved_students += 1
+                elif status == "Recuperação":
+                    recovery_students += 1
+                elif status == "Reprovado":
+                    failed_students += 1
+
+    if total_students == 0:
+        print(f"A turma {class_name} não possui estudantes cadastrados.")
+        return
+
+    print("\nRESUMO DA TURMA")
+    print(f"Turma: {class_name}")
+    print(f"Total de estudantes: {total_students}")
+    print(f"Estudantes com notas completas: {complete_students}")
+    print(f"Estudantes com notas pendentes: {total_students - complete_students}")
+    print(f"Aprovados: {approved_students}")
+    print(f"Em recuperação: {recovery_students}")
+    print(f"Reprovados: {failed_students}")
+    if complete_students > 0:
+        class_average = total_averages / complete_students
+        print(f"Média geral da turma: {class_average:.2f}")
+    else:
+        print("Média geral indisponível: nenhum estudante possui notas completas.")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
@@ -234,7 +290,7 @@ def main():
             case "4":
                 consultar_desempenho(students)
             case "5":
-                print("Funcionalidade em desenvolvimento.")
+                resumo_turma(students)
             case "0":
                 print("Aplicação encerrada.")
                 break
