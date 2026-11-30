@@ -1,3 +1,6 @@
+import unicodedata
+
+
 def exibir_menu():
     """Exibe as opções do menu principal.
 
@@ -487,13 +490,28 @@ def analisar_estatisticas(students):
     print(f"Desvio entre extremos: {statistics['spread']:.2f}")
 
 
+def normalizar_chave(text):
+    """Cria uma chave de comparação sem acentos ou diferenças de caixa.
+
+    Parâmetros:
+        text: nome ou turma cuja ordem alfabética será comparada.
+    Retorno: nova string normalizada, preservando o texto original.
+    """
+    normalized_text = unicodedata.normalize("NFD", text.casefold())
+    key = ""
+    for character in normalized_text:
+        if not unicodedata.combining(character):
+            key += character
+    return key
+
+
 def gerar_ranking(students):
     """Gera uma lista independente ordenada por média decrescente e nome.
 
     Parâmetros:
         students: lista de estudantes cadastrados.
     Retorno: lista de dicionários com matrícula, nome, média e situação.
-    Empates usam o nome sem distinguir maiúsculas de minúsculas.
+    Empates usam o nome sem distinguir acentos, maiúsculas ou minúsculas.
     """
     ranking = []
     for student in students:
@@ -513,7 +531,7 @@ def gerar_ranking(students):
             next_student = ranking[index + 1]
             if (current["average"] < next_student["average"] or
                     (current["average"] == next_student["average"] and
-                     current["name"].casefold() > next_student["name"].casefold())):
+                     normalizar_chave(current["name"]) > normalizar_chave(next_student["name"]))):
                 ranking[index], ranking[index + 1] = next_student, current
     return ranking
 
@@ -626,7 +644,7 @@ def gerar_relatorio_consolidado(students):
     Parâmetros:
         students: lista de estudantes cadastrados.
     Retorno: None. Nenhum dado cadastrado é modificado.
-    Empates são resolvidos pelo nome, sem distinguir maiúsculas de minúsculas.
+    Empates usam o nome sem distinguir acentos, maiúsculas ou minúsculas.
     """
     class_names = []
     for student in students:
@@ -683,7 +701,7 @@ def gerar_relatorio_consolidado(students):
             class_average = class_statistics["average"]
             if (best_average is None or class_average > best_average or
                     (class_average == best_average and
-                     class_name.casefold() < best_class.casefold())):
+                     normalizar_chave(class_name) < normalizar_chave(best_class))):
                 best_class = class_name
                 best_average = class_average
     print(f"Turma com maior média: {best_class} | Média: {best_average:.2f}")

@@ -360,8 +360,12 @@ class SigaTests(unittest.TestCase):
                 self.assertIsNotNone(doc)
                 self.assertIn("Parâmetros:", doc)
                 self.assertIn("Retorno:", doc)
-        self.assertFalse(any(isinstance(node, (ast.Import, ast.ImportFrom, ast.Global))
-                             for node in ast.walk(tree)))
+        self.assertFalse(any(isinstance(node, ast.Global) for node in ast.walk(tree)))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                self.assertTrue(all(alias.name == "unicodedata" for alias in node.names))
+            elif isinstance(node, ast.ImportFrom):
+                self.assertEqual(node.module, "unicodedata")
         self.assertFalse(any(isinstance(node, (ast.Assign, ast.AnnAssign)) for node in tree.body))
 
     def test_audit_all_new_queries_preserve_students(self):
@@ -386,6 +390,44 @@ class SigaTests(unittest.TestCase):
         self.assertEqual(len(APP["gerar_ranking"](students)), 1)
         self.assertEqual(APP["calcular_estatisticas"](students)["failure_rate"], 100.0)
         self.assertIn("Média geral: 0.00", self.call("consultar_media_recursiva", students)[1])
+
+
+    def test_normalized_keys_accents_case_and_combining_characters(self):
+        for text, expected in [("Álvaro", "alvaro"), ("ÁLGEBRA", "algebra"),
+                               ("João", "joao"), ("Érica", "erica"),
+                               ("A\u0301lvaro", "alvaro"), ("Ção", "cao"), ("", "")]:
+            with self.subTest(text=text):
+                self.assertEqual(APP["normalizar_chave"](text), expected)
+
+    def test_rf11_accented_ties_preserve_spelling_and_stability(self):
+        students = [student("1", [7]*3, name="Bruno"),
+                    student("2", [7]*3, name="Álvaro"),
+                    student("3", [7]*3, name="alvaro"),
+                    student("4", [7]*3, name="ÁLVARO"),
+                    student("5", [8]*3, name="Zélia")]
+        original = copy.deepcopy(students)
+        ranking = APP["gerar_ranking"](students)
+        self.assertEqual([entry["registration"] for entry in ranking], ["5", "2", "3", "4", "1"])
+        self.assertEqual([entry["name"] for entry in ranking], ["Zélia", "Álvaro", "alvaro", "ÁLVARO", "Bruno"])
+        _, output = self.call("consultar_ranking", students)
+        self.assertIn("Nome: Álvaro | Média: 7.00", output)
+        self.assertEqual(students, original)
+
+    def test_rf14_accented_student_and_class_ties(self):
+        students = [student("1", [7]*3, "Biologia", "Bruno"),
+                    student("2", [7]*3, "ÁLGEBRA", "álvaro")]
+        original = copy.deepcopy(students)
+        _, output = self.call("gerar_relatorio_consolidado", students)
+        self.assertIn("Estudante com maior média: álvaro | Matrícula: 2 | Média: 7.00", output)
+        self.assertIn("Estudante com menor média: álvaro | Matrícula: 2 | Média: 7.00", output)
+        self.assertIn("Turma com maior média: ÁLGEBRA | Média: 7.00", output)
+        self.assertEqual(students, original)
+
+    def test_rf14_normalization_does_not_merge_classes(self):
+        students = [student("1", [7]*3, "Álgebra"), student("2", [7]*3, "algebra")]
+        _, output = self.call("gerar_relatorio_consolidado", students)
+        self.assertIn("Quantidade de turmas: 2", output)
+        self.assertIn("Turma com maior média: Álgebra | Média: 7.00", output)
 
 
 if __name__ == "__main__":
