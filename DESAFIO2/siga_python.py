@@ -10,6 +10,8 @@ def exibir_menu():
     print("3 - Registrar notas")
     print("4 - Consultar desempenho individual")
     print("5 - Consultar resumo da turma")
+    print("6 - Alterar cadastro")
+    print("7 - Excluir estudante")
     print("0 - Encerrar aplicação")
 
 
@@ -268,6 +270,94 @@ def resumo_turma(students):
         print("Média geral indisponível: nenhum estudante possui notas completas.")
 
 
+def alterar_cadastro(students):
+    """Altera nome, idade e turma após confirmação, preservando matrícula e notas.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Atualiza o cadastro somente quando a alteração é confirmada.
+    """
+    print("\nALTERAÇÃO DE CADASTRO")
+    registration = input("Matrícula: ").strip()
+    student = buscar_estudante(students, registration)
+    if student is None:
+        print("Estudante não encontrado.")
+        return
+
+    print("\nDados atuais:")
+    listar_estudantes([student])
+    print(f"Notas: {student['grades']}")
+
+    while True:
+        new_name = input("Novo nome: ").strip()
+        if new_name:
+            break
+        print("O nome não pode ficar vazio.")
+
+    while True:
+        try:
+            new_age = int(input("Nova idade: ").strip())
+        except ValueError:
+            print("Idade inválida. Digite um número inteiro positivo.")
+            continue
+        if new_age > 0:
+            break
+        print("A idade deve ser maior que zero.")
+
+    while True:
+        new_class_name = input("Nova turma: ").strip()
+        if new_class_name:
+            break
+        print("A turma não pode ficar vazia.")
+
+    print("\nNovos dados:")
+    print(f"Nome: {new_name}")
+    print(f"Idade: {new_age}")
+    print(f"Turma: {new_class_name}")
+    while True:
+        confirmation = input("Confirmar a alteração? (S/N): ").strip().upper()
+        if confirmation == "S":
+            student["name"] = new_name
+            student["age"] = new_age
+            student["class_name"] = new_class_name
+            print("Cadastro alterado com sucesso.")
+            return
+        elif confirmation == "N":
+            print("Alteração cancelada. Os dados anteriores foram preservados.")
+            return
+        else:
+            print("Opção inválida. Digite S para confirmar ou N para cancelar.")
+
+
+def excluir_estudante(students):
+    """Remove o cadastro e suas notas da lista após confirmação.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Preserva a lista caso a exclusão seja cancelada.
+    """
+    print("\nEXCLUSÃO DE ESTUDANTE")
+    registration = input("Matrícula: ").strip()
+    student = buscar_estudante(students, registration)
+    if student is None:
+        print("Estudante não encontrado.")
+        return
+
+    listar_estudantes([student])
+    print(f"Notas: {student['grades']}")
+    while True:
+        confirmation = input("Confirmar a exclusão? (S/N): ").strip().upper()
+        if confirmation == "S":
+            students.remove(student)
+            print("Estudante excluído com sucesso.")
+            return
+        elif confirmation == "N":
+            print("Exclusão cancelada. Os dados foram preservados.")
+            return
+        else:
+            print("Opção inválida. Digite S para confirmar ou N para cancelar.")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
@@ -291,11 +381,15 @@ def main():
                 consultar_desempenho(students)
             case "5":
                 resumo_turma(students)
+            case "6":
+                alterar_cadastro(students)
+            case "7":
+                excluir_estudante(students)
             case "0":
                 print("Aplicação encerrada.")
                 break
             case _:
-                print("Opção inválida. Selecione uma opção de 0 a 5.")
+                print("Opção inválida. Selecione uma opção de 0 a 7.")
 
 
 if __name__ == "__main__":
