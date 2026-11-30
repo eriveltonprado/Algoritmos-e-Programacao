@@ -573,6 +573,47 @@ def consultar_busca_recursiva(students):
         print("As buscas retornaram resultados diferentes.")
 
 
+def somar_medias_recursivo(averages, index=0):
+    """Soma as médias por chamadas recursivas, sem modificar a lista.
+
+    Parâmetros:
+        averages: lista de médias numéricas de estudantes avaliados.
+        index: posição inicial da soma, começando em zero.
+    Retorno: soma das médias a partir do índice; 0.0 ao atingir o final.
+    """
+    if index < 0 or index >= len(averages):
+        return 0.0
+    return averages[index] + somar_medias_recursivo(averages, index + 1)
+
+
+def consultar_media_recursiva(students):
+    """Calcula a média institucional usando a soma recursiva das médias completas.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Exibe a média ou informa a ausência de avaliações completas.
+    """
+    averages = []
+    for student in students:
+        average = calcular_media(student["grades"])
+        if average is not None:
+            averages.append(average)
+
+    if not averages:
+        print("Média indisponível: não há avaliações completas para a soma recursiva.")
+        return
+
+    try:
+        total = somar_medias_recursivo(averages)
+    except RecursionError:
+        print("Não foi possível concluir a soma: limite de recursão do Python atingido.")
+        return
+    print("\nMÉDIA POR RECURSIVIDADE")
+    print(f"Estudantes avaliados: {len(averages)}")
+    print(f"Soma das médias: {total:.2f}")
+    print(f"Média geral: {total / len(averages):.2f}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 

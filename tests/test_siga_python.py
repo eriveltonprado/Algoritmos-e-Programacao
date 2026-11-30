@@ -238,5 +238,42 @@ class SigaTests(unittest.TestCase):
                             and node.func.id == function.name for node in ast.walk(function)))
 
 
+    def test_rf13_recursive_sum_and_base_cases(self):
+        for averages in [[], [0], [7], [0, 5, 7, 10], [4.999, 5.001, 6.999, 7.001]]:
+            original = averages.copy()
+            self.assertAlmostEqual(APP["somar_medias_recursivo"](averages), sum(averages))
+            self.assertEqual(averages, original)
+        self.assertEqual(APP["somar_medias_recursivo"]([1, 2, 3], 1), 5.0)
+        self.assertEqual(APP["somar_medias_recursivo"]([1, 2, 3], 3), 0.0)
+        tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                        and node.name == "somar_medias_recursivo")
+        self.assertFalse(any(isinstance(node, (ast.For, ast.While)) for node in ast.walk(function)))
+        self.assertTrue(any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                            and node.func.id == function.name for node in ast.walk(function)))
+
+    def test_rf13_query_excludes_pending_and_skips_empty_recursion(self):
+        students = [student("1", [0]*3), student("2", [5]*3), student("3", [7]*3), student("4")]
+        original = copy.deepcopy(students)
+        _, output = self.call("consultar_media_recursiva", students)
+        for expected in ["Estudantes avaliados: 3", "Soma das médias: 12.00", "Média geral: 4.00"]:
+            self.assertIn(expected, output)
+        self.assertEqual(students, original)
+        namespace = APP["consultar_media_recursiva"].__globals__
+        with patch.dict(namespace, {"somar_medias_recursivo": unittest.mock.Mock(
+                side_effect=AssertionError("Recursão desnecessária"))}):
+            for data in [[], [student()]]:
+                self.assertIn("indisponível", self.call("consultar_media_recursiva", data)[1])
+
+    def test_rf12_rf13_recursion_limits_do_not_close_application(self):
+        for query, recursive, answers in [
+                ("consultar_busca_recursiva", "buscar_estudante_recursivo", ["1"]),
+                ("consultar_media_recursiva", "somar_medias_recursivo", [])]:
+            namespace = APP[query].__globals__
+            with patch.dict(namespace, {recursive: unittest.mock.Mock(side_effect=RecursionError)}):
+                _, output = self.call(query, [student(grades=[7]*3)], answers=answers)
+            self.assertIn("limite de recursão", output)
+
+
 if __name__ == "__main__":
     unittest.main()
