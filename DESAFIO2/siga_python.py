@@ -79,6 +79,26 @@ def cadastrar_estudante(students):
     print("Estudante cadastrado com sucesso.")
 
 
+def listar_estudantes(students):
+    """Exibe os estudantes na ordem de cadastro, sem alterar seus dados.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None.
+    """
+    if not students:
+        print("Nenhum estudante cadastrado.")
+        return
+
+    print("\nLISTAGEM DE ESTUDANTES")
+    for student in students:
+        print("\n------------------------------")
+        print(f"Matrícula: {student['registration']}")
+        print(f"Nome: {student['name']}")
+        print(f"Idade: {student['age']}")
+        print(f"Turma: {student['class_name']}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
@@ -94,7 +114,9 @@ def main():
         match option:
             case "1":
                 cadastrar_estudante(students)
-            case "2" | "3" | "4" | "5":
+            case "2":
+                listar_estudantes(students)
+            case "3" | "4" | "5":
                 print("Funcionalidade em desenvolvimento.")
             case "0":
                 print("Aplicação encerrada.")
