@@ -614,6 +614,75 @@ def consultar_media_recursiva(students):
     print(f"Média geral: {total / len(averages):.2f}")
 
 
+def gerar_relatorio_consolidado(students):
+    """Apresenta os indicadores institucionais, destaques e melhor turma.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Nenhum dado cadastrado é modificado.
+    Empates são resolvidos pelo nome, sem distinguir maiúsculas de minúsculas.
+    """
+    class_names = []
+    for student in students:
+        if student["class_name"] not in class_names:
+            class_names.append(student["class_name"])
+
+    statistics = calcular_estatisticas(students)
+    complete_count = 0
+    approved = 0
+    recovery = 0
+    failed = 0
+    if statistics is not None:
+        complete_count = statistics["count"]
+        approved = statistics["approved"]
+        recovery = statistics["recovery"]
+        failed = statistics["failed"]
+
+    print("\nRELATÓRIO CONSOLIDADO")
+    print(f"Quantidade de turmas: {len(class_names)}")
+    print(f"Total de estudantes: {len(students)}")
+    print(f"Estudantes com avaliações completas: {complete_count}")
+    print(f"Estudantes com avaliações pendentes: {len(students) - complete_count}")
+    print(f"Aprovados: {approved}")
+    print(f"Em recuperação: {recovery}")
+    print(f"Reprovados: {failed}")
+    if statistics is None:
+        print("Média geral da instituição: indisponível.")
+        print("Estudantes com maior e menor média: indisponíveis.")
+        print("Turma com maior média: indisponível; não há avaliações completas.")
+        return
+
+    print(f"Média geral da instituição: {statistics['average']:.2f}")
+    ranking = gerar_ranking(students)
+    highest_student = ranking[0]
+    lowest_student = ranking[0]
+    # O primeiro nome de cada grupo empatado já está em ordem alfabética.
+    for entry in ranking:
+        if entry["average"] < lowest_student["average"]:
+            lowest_student = entry
+    print(f"Estudante com maior média: {highest_student['name']} | "
+          f"Matrícula: {highest_student['registration']} | Média: {highest_student['average']:.2f}")
+    print(f"Estudante com menor média: {lowest_student['name']} | "
+          f"Matrícula: {lowest_student['registration']} | Média: {lowest_student['average']:.2f}")
+
+    best_class = None
+    best_average = None
+    for class_name in class_names:
+        class_students = []
+        for student in students:
+            if student["class_name"] == class_name:
+                class_students.append(student)
+        class_statistics = calcular_estatisticas(class_students)
+        if class_statistics is not None:
+            class_average = class_statistics["average"]
+            if (best_average is None or class_average > best_average or
+                    (class_average == best_average and
+                     class_name.casefold() < best_class.casefold())):
+                best_class = class_name
+                best_average = class_average
+    print(f"Turma com maior média: {best_class} | Média: {best_average:.2f}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 

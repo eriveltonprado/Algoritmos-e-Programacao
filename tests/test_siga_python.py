@@ -275,5 +275,51 @@ class SigaTests(unittest.TestCase):
             self.assertIn("limite de recursão", output)
 
 
+    def test_rf14_consolidated_counts_weighted_average_and_ties(self):
+        students = [student("1", [10]*3, "B", "Zeca"),
+                    student("2", [10]*3, "A", "Ana"),
+                    student("3", [0]*3, "C", "Davi"),
+                    student("4", [0]*3, "C", "Bia"),
+                    student("5", [5]*3, "C", "Caio"),
+                    student("6", class_name="D")]
+        original = copy.deepcopy(students)
+        _, output = self.call("gerar_relatorio_consolidado", students)
+        for expected in ["Quantidade de turmas: 4", "Total de estudantes: 6",
+                         "avaliações completas: 5", "avaliações pendentes: 1",
+                         "Aprovados: 2", "Em recuperação: 1", "Reprovados: 2",
+                         "Média geral da instituição: 5.00",
+                         "Estudante com maior média: Ana | Matrícula: 2 | Média: 10.00",
+                         "Estudante com menor média: Bia | Matrícula: 4 | Média: 0.00",
+                         "Turma com maior média: A | Média: 10.00"]:
+            self.assertIn(expected, output)
+        self.assertEqual(students, original)
+
+    def test_rf14_empty_pending_single_zero(self):
+        for students, total_classes in [([], 0), ([student(), student("2", class_name="B")], 2)]:
+            _, output = self.call("gerar_relatorio_consolidado", students)
+            self.assertIn(f"Quantidade de turmas: {total_classes}", output)
+            self.assertIn("avaliações completas: 0", output)
+            self.assertIn("Média geral da instituição: indisponível", output)
+            self.assertIn("Turma com maior média: indisponível", output)
+        _, output = self.call("gerar_relatorio_consolidado", [student(grades=[0]*3)])
+        self.assertIn("Média geral da instituição: 0.00", output)
+        self.assertIn("Estudante com maior média: Ana", output)
+        self.assertIn("Estudante com menor média: Ana", output)
+        self.assertIn("Turma com maior média: A | Média: 0.00", output)
+
+    def test_rf14_refresh_after_changes_and_deletion(self):
+        students = [student("1", [10]*3, "A", "Ana"), student("2", [5]*3, "B", "Bia")]
+        self.call("alterar_cadastro", students, answers=["1", "Ana", "21", "B", "S"])
+        _, output = self.call("gerar_relatorio_consolidado", students)
+        self.assertIn("Quantidade de turmas: 1", output)
+        self.assertIn("Turma com maior média: B | Média: 7.50", output)
+        self.call("excluir_estudante", students, answers=["1", "S"])
+        _, output = self.call("gerar_relatorio_consolidado", students)
+        self.assertIn("Total de estudantes: 1", output)
+        self.assertIn("Aprovados: 0", output)
+        self.assertIn("Média geral da instituição: 5.00", output)
+        self.assertIn("Estudante com maior média: Bia", output)
+
+
 if __name__ == "__main__":
     unittest.main()
