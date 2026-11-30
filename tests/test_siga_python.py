@@ -1,0 +1,161 @@
+"""Testes automatizados do SIGA-Python, usando somente a biblioteca padrão.
+
+Execute na raiz: python -B -m unittest discover -s tests -v
+"""
+import ast
+import contextlib
+import copy
+import io
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import runpy
+
+
+SOURCE = Path(__file__).resolve().parents[1] / "DESAFIO2" / "siga_python.py"
+APP = runpy.run_path(str(SOURCE))
+
+
+def student(registration="1", grades=None, class_name="A", name="Ana"):
+    """Cria um cadastro independente para cada cenário de teste."""
+    return {"registration": registration, "name": name, "age": 20,
+            "class_name": class_name,
+            "grades": [None, None, None] if grades is None else grades.copy()}
+
+
+class SigaTests(unittest.TestCase):
+    """Verifica entradas, saídas, cálculos e preservação dos cadastros."""
+
+    def call(self, function, *args, answers=()):
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=answers) as prompt:
+            with contextlib.redirect_stdout(output):
+                result = APP[function](*args)
+        self.assertEqual(prompt.call_count, len(answers))
+        return result, output.getvalue()
+
+    def test_rf01_menu_and_invalid_option(self):
+        _, output = self.call("main", answers=["inválida", "0"])
+        self.assertIn("Opção inválida", output)
+        self.assertIn("Aplicação encerrada.", output)
+        self.assertEqual(output.count("SIGA-PYTHON | MENU PRINCIPAL"), 2)
+
+    def test_rf02_registration_validation(self):
+        students = [student()]
+        self.call("cadastrar_estudante", students, answers=[
+            "", "1", " 2 ", "", " Bia ", "abc", "2.5", "0", "-1", "21", "", " B "])
+        self.assertEqual(students[1], {"registration": "2", "name": "Bia",
+                         "age": 21, "class_name": "B", "grades": [None] * 3})
+        self.assertIs(APP["buscar_estudante"](students, "2"), students[1])
+        self.assertIsNone(APP["buscar_estudante"](students, "999"))
+
+    def test_rf03_listing_order_and_empty(self):
+        students = [student("2", name="Bia"), student("1")]
+        original = copy.deepcopy(students)
+        _, output = self.call("listar_estudantes", students)
+        self.assertLess(output.index("Nome: Bia"), output.index("Nome: Ana"))
+        self.assertEqual(students, original)
+        self.assertIn("Nenhum estudante", self.call("listar_estudantes", [])[1])
+
+    def test_rf04_grades_validation_update_cancel(self):
+        students = [student()]
+        self.call("registrar_notas", students, answers=[
+            "1", "abc", "11", "-1", "nan", "inf", "0", "7,5", "10", "x", "s"])
+        self.assertEqual(students[0]["grades"], [0.0, 7.5, 10.0])
+        original = copy.deepcopy(students)
+        self.call("registrar_notas", students, answers=["1", "1", "2", "3", "n"])
+        self.assertEqual(students, original)
+        self.call("registrar_notas", students, answers=["1", "6", "7", "8", "S"])
+        self.assertEqual(students[0]["grades"], [6.0, 7.0, 8.0])
+        self.assertIn("não encontrado", self.call("registrar_notas", students, answers=["9"])[1])
+
+    def test_rf05_average_and_classification(self):
+        for grades in [[None]*3, [None, 8, 9], [8, None, 9], [8, 9, None]]:
+            self.assertIsNone(APP["calcular_media"](grades))
+        self.assertEqual(APP["calcular_media"]([0, 0, 0]), 0.0)
+        self.assertIsInstance(APP["calcular_media"]([6, 7, 8]), float)
+        for average, expected in [(None, "Notas pendentes"), (0, "Reprovado"),
+                (4.999, "Reprovado"), (5, "Recuperação"), (5.001, "Recuperação"),
+                (6.999, "Recuperação"), (7, "Aprovado"), (7.001, "Aprovado")]:
+            with self.subTest(average=average):
+                self.assertEqual(APP["classificar_situacao"](average), expected)
+
+    def test_rf06_report_and_pending(self):
+        students = [student("1", [6.999, 7, 7]), student("2")]
+        original = copy.deepcopy(students)
+        _, output = self.call("consultar_desempenho", students, answers=["1"])
+        self.assertIn("Média: 7.00", output)
+        self.assertIn("Situação acadêmica: Recuperação", output)
+        self.assertIn("notas pendentes", self.call("consultar_desempenho", students, answers=["2"])[1])
+        self.assertIn("não encontrado", self.call("consultar_desempenho", students, answers=["9"])[1])
+        self.assertEqual(students, original)
+
+    def test_rf07_classes_and_indicators(self):
+        students = [student("1", [9]*3), student("2", [6]*3), student("3", [0]*3),
+                    student("4"), student("5", [10]*3, "B")]
+        original = copy.deepcopy(students)
+        _, output = self.call("resumo_turma", students, answers=["", " A "])
+        for expected in ["Total de estudantes: 4", "notas completas: 3", "notas pendentes: 1",
+                         "Aprovados: 1", "Em recuperação: 1", "Reprovados: 1", "Média geral da turma: 5.00"]:
+            self.assertIn(expected, output)
+        self.assertIn("10.00", self.call("resumo_turma", students, answers=["B"])[1])
+        self.assertIn("não possui estudantes", self.call("resumo_turma", [], answers=["A"])[1])
+        self.assertIn("indisponível", self.call("resumo_turma", [student()], answers=["A"])[1])
+        self.assertEqual(students, original)
+
+    def test_rf08_change_and_cancel(self):
+        students = [student("1", [7, 8, 9]), student("2")]
+        original = copy.deepcopy(students)
+        self.call("alterar_cadastro", students, answers=["1", "Bia", "21", "B", "x", "n"])
+        self.assertEqual(students, original)
+        grades = students[0]["grades"]
+        self.call("alterar_cadastro", students, answers=[
+            "1", "", "Bia", "abc", "1.5", "0", "-1", "21", "", "B", "x", "s"])
+        self.assertEqual(students[0], {"registration": "1", "name": "Bia", "age": 21,
+                                     "class_name": "B", "grades": [7, 8, 9]})
+        self.assertIs(students[0]["grades"], grades)
+        self.assertEqual(students[1], original[1])
+        self.assertIn("não encontrado", self.call("alterar_cadastro", students, answers=["9"])[1])
+        self.assertIn("notas completas: 0", self.call("resumo_turma", students, answers=["A"])[1])
+        self.assertIn("Média geral da turma: 8.00", self.call("resumo_turma", students, answers=["B"])[1])
+
+    def test_rf08_delete_cancel_order_and_last(self):
+        students = [student("1", [0]*3), student("2", [10]*3), student("3", [5]*3)]
+        original = copy.deepcopy(students)
+        self.call("excluir_estudante", students, answers=["2", "x", "n"])
+        self.assertEqual(students, original)
+        self.assertIn("não encontrado", self.call("excluir_estudante", students, answers=["9"])[1])
+        self.call("excluir_estudante", students, answers=["2", "x", "s"])
+        self.assertEqual(students, [original[0], original[2]])
+        self.assertIn("Média geral da turma: 2.50", self.call("resumo_turma", students, answers=["A"])[1])
+        self.call("excluir_estudante", students, answers=["1", "S"])
+        self.call("excluir_estudante", students, answers=["3", "S"])
+        self.assertEqual(students, [])
+
+    def test_rf09_matrix_mapping_copy_and_dynamic(self):
+        students = [student("1", [0, 5, 10]), student("2"), student("3", [10, 7, 8])]
+        original = copy.deepcopy(students)
+        matrix, registrations = APP["gerar_matriz_notas"](students)
+        self.assertEqual(matrix, [[0, 5, 10], [10, 7, 8]])
+        self.assertEqual(registrations, ["1", "3"])
+        matrix[0][0] = 99
+        self.assertEqual(students, original)
+        students[0]["grades"] = [1, 2, 3]
+        self.assertEqual(APP["gerar_matriz_notas"](students)[0][0], [1, 2, 3])
+
+    def test_rf09_column_indicators_and_empty(self):
+        students = [student("1", [0, 5, 10]), student("2", [10, 7, 8])]
+        original = copy.deepcopy(students)
+        _, output = self.call("visualizar_matriz_notas", students)
+        for expected in ["Avaliação 1: média 5.00 | maior 10.00 | menor 0.00",
+                         "Avaliação 2: média 6.00 | maior 7.00 | menor 5.00",
+                         "Avaliação 3: média 9.00 | maior 10.00 | menor 8.00"]:
+            self.assertIn(expected, output)
+        self.assertEqual(students, original)
+        for data in [[], [student()]]:
+            self.assertEqual(APP["gerar_matriz_notas"](data), ([], []))
+            self.assertIn("Não há estudantes", self.call("visualizar_matriz_notas", data)[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

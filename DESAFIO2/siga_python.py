@@ -358,6 +358,58 @@ def excluir_estudante(students):
             print("Opção inválida. Digite S para confirmar ou N para cancelar.")
 
 
+def gerar_matriz_notas(students):
+    """Constrói uma matriz de notas completas e suas matrículas correspondentes.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: par (matrix, registrations), com listas na ordem de cadastro.
+    As linhas são cópias das notas, geradas novamente a cada consulta.
+    """
+    matrix = []
+    registrations = []
+    for student in students:
+        if calcular_media(student["grades"]) is not None:
+            matrix.append(student["grades"].copy())
+            registrations.append(student["registration"])
+    return matrix, registrations
+
+
+def visualizar_matriz_notas(students):
+    """Exibe a matriz e a média, maior e menor nota de cada avaliação.
+
+    Parâmetros:
+        students: lista de estudantes cadastrados.
+    Retorno: None. Informa quando não existem avaliações completas.
+    """
+    matrix, registrations = gerar_matriz_notas(students)
+    if not matrix:
+        print("Não há estudantes com avaliações completas para gerar a matriz.")
+        return
+
+    print("\nMATRIZ DE NOTAS")
+    for row in range(len(matrix)):
+        print(f"Matrícula: {registrations[row]}", end=" | ")
+        for column in range(3):
+            print(f"Nota {column + 1}: {matrix[row][column]:.2f}", end=" | ")
+        print()
+
+    print("\nINDICADORES POR AVALIAÇÃO")
+    for column in range(3):
+        total = 0.0
+        highest = matrix[0][column]
+        lowest = matrix[0][column]
+        for row in range(len(matrix)):
+            grade = matrix[row][column]
+            total += grade
+            if grade > highest:
+                highest = grade
+            if grade < lowest:
+                lowest = grade
+        print(f"Avaliação {column + 1}: média {total / len(matrix):.2f} | "
+              f"maior {highest:.2f} | menor {lowest:.2f}")
+
+
 def main():
     """Mantém o menu disponível até o usuário selecionar 0.
 
